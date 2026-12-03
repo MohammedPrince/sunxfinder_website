@@ -340,7 +340,8 @@
         $canMakeOrEditOffer = $canSubmitOffer || $canEditOffer;
 
         // Offers the customer has: competitors still in the running plus this company's own.
-        $offersCount = (isset($competitorPrices) ? $competitorPrices->count() : 0) + ($companyQuotation ? 1 : 0);
+        $competingOffersCount = (int) ($competingOffersCount ?? 0);
+        $offersCount = $competingOffersCount + ($companyQuotation ? 1 : 0);
 
         // One plain sentence explaining the status above.
         $statusExplanation = match (true) {
@@ -423,89 +424,48 @@
         ])
 
 
-        {{-- Competitor pricing: prices only, never show company identities --}}
+        {{-- Competition: how many other offers, never their prices or names --}}
 
-        @if (isset($competitorPrices) && $competitorPrices->isNotEmpty())
+        @if ($quote->status === 'pending')
             <section class="competitor-pricing-panel no-print">
                 <div class="competitor-pricing-heading">
                     <div class="competitor-pricing-icon">
                         <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8"
                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M3 3v18h18" />
-                            <path d="m7 14 4-4 3 3 6-7" />
-                            <path d="M15 6h5v5" />
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
                         </svg>
                     </div>
 
                     <div>
-                        <h3>{{ __('company/messages.quote.competitor_pricing') }}</h3>
-                        <p>{{ __('company/messages.quote.competitor_sub') }}</p>
+                        <h3>{{ __('company/messages.quote.competition_title') }}</h3>
+                        <p>
+                            @if ($competingOffersCount > 0)
+                                {{ trans_choice('company/messages.quote.other_offers', $competingOffersCount) }}
+                            @else
+                                {{ __('company/messages.quote.no_other_offers') }}
+                            @endif
+                        </p>
                     </div>
                 </div>
 
-                <div class="competitor-pricing-summary">
-                    <span>
-                        {{ trans_choice('company/messages.quote.other_offers', $competitorPrices->count()) }}
-                    </span>
-                    <span>{{ __('company/messages.quote.identities_hidden') }}</span>
-                </div>
-
-                @foreach ($competitorPrices->groupBy('currency') as $currency => $offers)
-                    <div class="competitor-currency-group">
-                        <div class="competitor-currency-title">
-                            {{ __('company/messages.quote.prices_in', ['currency' => $currency]) }}
-                        </div>
-
-                        @php
-                            $sortedOffers = $offers->sortBy('price')->values();
-                            $lowestPrice = $sortedOffers->min('price');
-                            $highestPrice = $sortedOffers->max('price');
-                        @endphp
-
-                        @foreach ($sortedOffers as $index => $offer)
-                            @php
-                                $isLowest = (float) $offer->price === (float) $lowestPrice;
-                                $isHighest = (float) $offer->price === (float) $highestPrice;
-                            @endphp
-
-                            <div class="competitor-price-row">
-                                <span class="competitor-offer-label">
-                                    {{ __('company/messages.quote.offer_n', ['number' => $index + 1]) }}
-                                </span>
-
-                                <strong class="competitor-price-value">
-                                    {{ $currency }}
-                                    {{ number_format((float) $offer->price, 2) }}
-
-                                    @if ($isLowest && $isHighest)
-                                        <span class="price-arrow price-equal" title="{{ __('company/messages.quote.same_price') }}">
-                                            ↕
-                                        </span>
-                                    @elseif ($isLowest)
-                                        <span class="price-arrow price-down" title="{{ __('company/messages.quote.lowest_price') }}">
-                                            ↓
-                                        </span>
-                                    @elseif ($isHighest)
-                                        <span class="price-arrow price-up" title="{{ __('company/messages.quote.highest_price') }}">
-                                            ↑
-                                        </span>
-                                    @endif
-                                </strong>
-                            </div>
-                        @endforeach
-                    </div>
-                @endforeach
-
-                <div class="competitor-pricing-tip">
-                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"
+                <div class="competitor-pricing-summary competition-privacy">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 11v5M12 8h.01" />
+                        <rect x="3" y="11" width="18" height="11" rx="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                     </svg>
+                    <span>{{ __('company/messages.quote.prices_private') }}</span>
+                </div>
 
-                    <p>
-                        {{ __('company/messages.quote.competitor_tip') }}
-                    </p>
+                <div class="competition-win">
+                    <div class="competitor-currency-title">{{ __('company/messages.quote.how_customers_choose') }}</div>
+                    <ul>
+                        @foreach (__('company/messages.quote.win_tips') as $tip)
+                            <li>{!! $tip !!}</li>
+                        @endforeach
+                    </ul>
                 </div>
             </section>
         @endif
@@ -864,12 +824,7 @@
                                         <div><dt>{{ __('company/messages.quote.sug_panels') }}</dt><dd>{{ $panelText }}</dd></div>
                                         <div><dt>{{ __('company/messages.quote.sug_inverter') }}</dt><dd>{{ $inverterSize }}</dd></div>
                                         <div><dt>{{ __('company/messages.quote.sug_batteries') }}</dt><dd>{{ $batteryText }}</dd></div>
-                                        @foreach (($competitorPrices ?? collect())->groupBy('currency') as $competitorCurrency => $competitorOffers)
-                                            <div data-competitor-currency="{{ $competitorCurrency }}">
-                                                <dt>{{ __('company/messages.quote.lowest_other') }}</dt>
-                                                <dd>{{ number_format((float) $competitorOffers->min('price'), 2) }} {{ $competitorCurrency }}</dd>
-                                            </div>
-                                        @endforeach
+                                        <div><dt>{{ __('company/messages.quote.other_offers_label') }}</dt><dd>{{ $competingOffersCount }}</dd></div>
                                     </dl>
                                     @if (filled($quote->message))
                                         <div class="offer-customer-message">
@@ -1290,9 +1245,6 @@
 
                 document.querySelectorAll('[data-offer-currency]').forEach(function (label) {
                     label.textContent = currency?.value || 'SDG';
-                });
-                document.querySelectorAll('[data-competitor-currency]').forEach(function (row) {
-                    row.hidden = row.dataset.competitorCurrency !== currency?.value;
                 });
             }
 

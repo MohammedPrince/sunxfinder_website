@@ -215,9 +215,9 @@ class CompanyService
         return $this->companyRepository->getProjectForQuote($quoteId);
     }
 
-    public function getCompetitorOfferPrices(int $quoteId)
+    public function getCompetingOfferCount(int $quoteId): int
     {
-        return $this->companyRepository->getCompetitorOfferPrices($quoteId);
+        return $this->companyRepository->getCompetingOfferCount($quoteId);
     }
 
     //Quote Requests End

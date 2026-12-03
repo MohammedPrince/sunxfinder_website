@@ -222,24 +222,24 @@
         <div class="report-metrics">
             <div><small>{{ __('company/messages.reports.offers_sent') }}</small><strong>{{ number_format($offers['total']) }}</strong></div>
             <div><small>{{ __('company/messages.reports.win_rate') }}</small><strong>{{ $kpis['win_rate']['value'] }}%</strong><span>{{ $kpis['win_rate']['hint'] }}</span></div>
-            <div><small>{{ __('company/messages.reports.your_vs_others') }}</small>
+            <div><small>{{ __('company/messages.reports.avg_competitors') }}</small>
+                <strong>{{ $market['avg_competitors'] ?? '—' }}</strong>
+                <span>{{ __('company/messages.reports.avg_competitors_hint') }}</span></div>
+            <div><small>{{ __('company/messages.reports.lost_on_price') }}</small>
                 <strong>
-                    @if ($market['diff'] === null)
+                    @if ($market['lost_on_price'] === null)
                         —
                     @else
-                        <span class="{{ $market['diff'] <= 0 ? 'positive' : 'warning' }}">{{ $market['diff'] > 0 ? '+' : '' }}{{ $market['diff'] }}%</span>
+                        <span class="{{ $market['lost_on_price_pct'] >= 50 ? 'warning' : 'positive' }}">{{ $market['lost_on_price_pct'] }}%</span>
                     @endif
                 </strong>
-                <span>{{ __('company/messages.reports.same_requests', ['you' => $money($market['your_avg']), 'others' => $money($market['market_avg'])]) }}</span></div>
-            <div><small>{{ __('company/messages.reports.lost_vs_chosen') }}</small>
-                <strong>
-                    @if ($market['lost_diff'] === null)
-                        —
+                <span>
+                    @if ($market['lost_on_price'] === null)
+                        {{ __('company/messages.reports.lost_on_price_wait', ['min' => $market['min_lost'], 'count' => $market['lost_count']]) }}
                     @else
-                        <span class="{{ $market['lost_diff'] <= 0 ? 'positive' : 'warning' }}">{{ $market['lost_diff'] > 0 ? '+' : '' }}{{ $market['lost_diff'] }}%</span>
+                        {{ __('company/messages.reports.lost_on_price_line', ['n' => $market['lost_on_price'], 'count' => $market['lost_count']]) }}
                     @endif
-                </strong>
-                <span>{{ __('company/messages.reports.lost_line', ['count' => $market['lost_count'], 'you' => $money($market['lost_your_avg']), 'chosen' => $money($market['lost_winning_avg'])]) }}</span></div>
+                </span></div>
         </div>
 
         <div class="report-grid report-grid-2">

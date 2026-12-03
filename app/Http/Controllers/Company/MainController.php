@@ -392,7 +392,7 @@ class MainController extends Controller
 
         $companyQuotation = $this->companyService->getCompanyQuotationForQuote($id);
 
-        $competitorPrices = $this->companyService->getCompetitorOfferPrices($id);
+        $competingOffersCount = $this->companyService->getCompetingOfferCount($id);
 
         if ($companyQuotation && $companyQuotation->status === 'selected') {
             $project = $this->companyService->getProjectForQuote($quote->id);
@@ -412,7 +412,7 @@ class MainController extends Controller
         return view('company.quote-requests.form', compact(
             'quote',
             'companyQuotation',
-            'competitorPrices',
+            'competingOffersCount',
             'project',
             'invoiceNumber',
             'packageOffer',
