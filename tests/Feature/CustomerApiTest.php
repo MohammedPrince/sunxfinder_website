@@ -200,6 +200,28 @@ class CustomerApiTest extends TestCase
             ->assertJsonPath('data.account.city', 'Omdurman');
     }
 
+    public function test_app_sign_up_is_active_at_once_and_can_log_in(): void
+    {
+        $token = $this->postJson(self::API . '/register', $this->registerPayload())
+            ->assertCreated()
+            ->assertJsonPath('data.account.token_type', 'Bearer')
+            ->json('data.account.access_token');
+
+        $customer = Customer::query()->where('username', 'new_customer')->firstOrFail();
+        $this->assertSame('active', $customer->status);
+        $this->assertTrue($customer->is_active);
+
+        // The token from /register opens the app straight away.
+        $this->assertNotEmpty($token);
+        $this->withToken($token)->getJson(self::API . '/profile')
+            ->assertOk();
+        $this->app['auth']->forgetGuards();
+
+        // The app logs in right after /register; no "waiting for approval" step.
+        $this->postJson(self::API . '/login', ['username' => 'new_customer', 'password' => 'Secret1!'])
+            ->assertOk();
+    }
+
     public function test_sign_up_needs_an_email_and_a_city(): void
     {
         $this->postJson(self::API . '/register', $this->registerPayload(['email' => '']))
