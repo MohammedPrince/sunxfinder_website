@@ -25,11 +25,15 @@ class DefaultDataSeeder extends Seeder
             ['value' => 4, 'label_en' => 'Excellent', 'label_ar' => 'ممتاز'],
         ]));
 
-        // 2026_10_23_100200: the two starting rating questions.
+        // 2026_10_23_100200 and 2026_12_08_100000: the starting rating questions.
         if (!DB::table('tbl_rating_questions')->exists()) {
             DB::table('tbl_rating_questions')->insert(array_map($stamp, [
                 ['title_en' => 'Price', 'title_ar' => 'السعر', 'question_en' => 'How was the price?', 'question_ar' => 'كيف كان السعر؟', 'sort_order' => 1, 'is_active' => true],
                 ['title_en' => 'Service', 'title_ar' => 'الخدمة', 'question_en' => 'How was the service?', 'question_ar' => 'كيف كانت الخدمة؟', 'sort_order' => 2, 'is_active' => true],
+                ['title_en' => 'Installation quality', 'title_ar' => 'جودة التركيب', 'question_en' => 'How was the quality of the installation work?', 'question_ar' => 'كيف كانت جودة أعمال التركيب؟', 'sort_order' => 3, 'is_active' => true],
+                ['title_en' => 'Equipment quality', 'title_ar' => 'جودة المعدات', 'question_en' => 'How was the quality of the panels, inverter and batteries?', 'question_ar' => 'كيف كانت جودة الألواح والمحول والبطاريات؟', 'sort_order' => 4, 'is_active' => true],
+                ['title_en' => 'Timeliness', 'title_ar' => 'الالتزام بالمواعيد', 'question_en' => 'How well did the company keep to the agreed dates?', 'question_ar' => 'كيف كان التزام الشركة بالمواعيد المتفق عليها؟', 'sort_order' => 5, 'is_active' => true],
+                ['title_en' => 'Communication', 'title_ar' => 'التواصل', 'question_en' => 'How was the communication with the company?', 'question_ar' => 'كيف كان التواصل مع الشركة؟', 'sort_order' => 6, 'is_active' => true],
             ]));
         }
 
