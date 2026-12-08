@@ -1278,7 +1278,8 @@ class CustomerRepository
                 ->orderByDesc('is_sponsored')
                 ->orderBy('sort_order')
                 ->orderBy('id')
-                ->limit(3)
+                // The admin chooses what shows with is_active and the schedule; this only guards the payload size.
+                ->limit(30)
                 ->get();
 
             $customer = $this->helper->isCustomerAuthenticated();

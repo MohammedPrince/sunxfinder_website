@@ -126,6 +126,23 @@ class HiddenCompaniesApiTest extends TestCase
         $this->assertSame([$live->id], $ids);
     }
 
+    public function test_carousels_return_every_active_entry_not_only_the_first_three(): void
+    {
+        // One carousel per company and platform, so each entry needs its own company.
+        $entries = collect(range(1, 4))->map(fn(int $order) => CompanyCarousel::query()->forceCreate([
+            'company_id' => $order === 1 ? $this->visible->id : $this->makeCompany('carousel' . $order)->id,
+            'platform' => 'both',
+            'interval_seconds' => 5,
+            'sort_order' => $order,
+            'is_active' => true,
+        ]));
+
+        $ids = collect($this->getJson('/api/v1/customer/carousels')->assertOk()->json('data.carousels'))
+            ->pluck('id')->all();
+
+        $this->assertSame($entries->pluck('id')->all(), $ids);
+    }
+
     public function test_carousel_eye_toggle_sets_on_app_and_hides_the_company_from_the_app(): void
     {
         $admin = \App\Models\Admin::query()->forceCreate([
