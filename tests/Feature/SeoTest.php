@@ -71,16 +71,18 @@ class SeoTest extends TestCase
         }, $matches[1]);
     }
 
-    public function test_home_page_has_complete_search_tags_in_english(): void
+    /** The clean URL is the Arabic page (Seo::DEFAULT_LOCALE); English is ?lang=en. */
+    public function test_home_page_has_complete_search_tags_in_arabic(): void
     {
         $html = $this->withHeader('User-Agent', self::GOOGLEBOT)->get('/')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<title>' . e(__('seo.home_title')) . '</title>', $html);
-        $this->assertStringContainsString('<meta name="description" content="' . e(__('seo.home_description')) . '">', $html);
+        $this->assertStringContainsString('<html lang="ar" dir="rtl">', $html);
+        $this->assertStringContainsString('<title>' . e(__('seo.home_title', [], 'ar')) . '</title>', $html);
+        $this->assertStringContainsString('<meta name="description" content="' . e(__('seo.home_description', [], 'ar')) . '">', $html);
         $this->assertStringContainsString('<meta name="robots" content="index, follow', $html);
         $this->assertStringContainsString('<link rel="canonical" href="' . $this->home() . '">', $html);
-        $this->assertStringContainsString('hreflang="en" href="' . $this->home() . '"', $html);
-        $this->assertStringContainsString('hreflang="ar" href="' . $this->home() . '?lang=ar"', $html);
+        $this->assertStringContainsString('hreflang="en" href="' . $this->home() . '?lang=en"', $html);
+        $this->assertStringContainsString('hreflang="ar" href="' . $this->home() . '"', $html);
         $this->assertStringContainsString('hreflang="x-default" href="' . $this->home() . '"', $html);
         $this->assertStringContainsString('og-image.png', $html);
         $this->assertStringContainsString('<meta name="twitter:card" content="summary_large_image">', $html);
@@ -94,13 +96,22 @@ class SeoTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/id="languageModal" role="presentation">/', $html);
     }
 
-    public function test_arabic_page_points_to_its_own_canonical_url(): void
+    public function test_english_page_points_to_its_own_canonical_url(): void
+    {
+        $html = $this->get('/?lang=en')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<html lang="en"', $html);
+        $this->assertStringContainsString('<title>' . e(__('seo.home_title', [], 'en')) . '</title>', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="' . $this->home() . '?lang=en">', $html);
+        $this->assertStringContainsString('<meta property="og:locale" content="en_US">', $html);
+    }
+
+    public function test_arabic_link_points_to_the_clean_canonical_url(): void
     {
         $html = $this->get('/?lang=ar')->assertOk()->getContent();
 
         $this->assertStringContainsString('<html lang="ar" dir="rtl">', $html);
-        $this->assertStringContainsString('<title>' . e(__('seo.home_title', [], 'ar')) . '</title>', $html);
-        $this->assertStringContainsString('<link rel="canonical" href="' . $this->home() . '?lang=ar">', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="' . $this->home() . '">', $html);
         $this->assertStringContainsString('<meta property="og:locale" content="ar_SD">', $html);
     }
 
@@ -108,18 +119,18 @@ class SeoTest extends TestCase
     {
         $html = $this->get('/?utm_source=facebook&lang=en')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<link rel="canonical" href="' . $this->home() . '">', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="' . $this->home() . '?lang=en">', $html);
     }
 
     public function test_company_profile_has_its_own_title_description_and_business_data(): void
     {
         $this->company('Red Sea Solar', 'red-sea-solar');
 
-        $html = $this->get('/companies/red-sea-solar')->assertOk()->getContent();
+        $html = $this->get('/companies/red-sea-solar?lang=en')->assertOk()->getContent();
 
         $this->assertStringContainsString('<title>Red Sea Solar: Solar Company in Khartoum | SunXFinder</title>', $html);
         $this->assertStringContainsString('<meta name="description" content="Solar systems for homes and farms in Khartoum.">', $html);
-        $this->assertStringContainsString('<link rel="canonical" href="' . url('/companies/red-sea-solar') . '">', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="' . url('/companies/red-sea-solar') . '?lang=en">', $html);
         $this->assertStringContainsString('<meta property="og:type" content="profile">', $html);
 
         $blocks = collect($this->jsonLd($html));
@@ -136,7 +147,7 @@ class SeoTest extends TestCase
     {
         $this->company('Nile Power', 'nile-power', ['show_phone_in_app' => false, 'description' => null]);
 
-        $html = $this->get('/companies/nile-power')->assertOk()->getContent();
+        $html = $this->get('/companies/nile-power?lang=en')->assertOk()->getContent();
         $business = collect($this->jsonLd($html))->firstWhere('@type', 'HomeAndConstructionBusiness');
 
         $this->assertArrayNotHasKey('telephone', $business);
@@ -163,9 +174,9 @@ class SeoTest extends TestCase
 
         $this->assertNotFalse(simplexml_load_string($xml), 'sitemap.xml is not valid XML');
         $this->assertStringContainsString('<loc>' . $this->home() . '</loc>', $xml);
-        $this->assertStringContainsString('<loc>' . $this->home() . '?lang=ar</loc>', $xml);
+        $this->assertStringContainsString('<loc>' . $this->home() . '?lang=en</loc>', $xml);
         $this->assertStringContainsString('<loc>' . url('/companies/red-sea-solar') . '</loc>', $xml);
-        $this->assertStringContainsString('<loc>' . url('/companies/red-sea-solar') . '?lang=ar</loc>', $xml);
+        $this->assertStringContainsString('<loc>' . url('/companies/red-sea-solar') . '?lang=en</loc>', $xml);
         $this->assertStringContainsString('<loc>' . url('/create-company-account') . '</loc>', $xml);
         $this->assertStringNotContainsString('hidden-solar', $xml);
         $this->assertStringNotContainsString('inactive-solar', $xml);
@@ -282,7 +293,7 @@ class SeoTest extends TestCase
             $this->maintenance(true);
 
             $html = $this->get('/')->assertOk()->assertHeaderMissing('Retry-After')->getContent();
-            $this->assertStringContainsString('<title>' . e(__('seo.home_title')) . '</title>', $html);
+            $this->assertStringContainsString('<title>' . e(__('seo.home_title', [], 'ar')) . '</title>', $html);
             $this->assertStringContainsString('<meta name="robots" content="index, follow', $html);
             $this->assertStringContainsString('<link rel="canonical" href="' . $this->home() . '">', $html);
             $this->assertStringContainsString('<meta name="google-site-verification" content="test-code">', $html);

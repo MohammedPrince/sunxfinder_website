@@ -34,7 +34,7 @@
 
             @include('visitors.partials.register-steps', ['steps' => [
                 [__('messages.Create your account'), __('messages.Takes about 2 minutes.')],
-                [__('messages.We approve it'), __('messages.We check your details and email you.')],
+                [__('messages.Log in to the app'), __('messages.Use the username and password you created.')],
                 [__('messages.Get offers in the app'), __('messages.Send your request and compare offers.')],
             ]])
 
@@ -44,14 +44,14 @@
                     <span class="provider-success-icon" aria-hidden="true">✓</span>
                     <h2>{{ __('messages.Your account was created') }}</h2>
                     <p>{{ session('success') }}</p>
-                    <p>{{ __('messages.We will email you when your account is approved. Then open the SunXFinder app and log in with your username and password.') }}</p>
+                    <p>{{ __('messages.Open the SunXFinder app now and log in with your username and password.') }}</p>
 
                     @if (session('load_saved'))
                         {{-- The calculator's load is on the account; the app opens it after login. --}}
                         <div class="provider-alert provider-calc-note" role="note">
                             {{ $isArabic
-                                ? 'تم حفظ حساب الأحمال في حسابك. بعد الموافقة على حسابك، سجّل الدخول في التطبيق وستُفتح الحاسبة بأجهزتك.'
-                                : 'Your load calculation is saved to your account. After your account is approved, log in to the app and the calculator will open with your appliances.' }}
+                                ? 'تم حفظ حساب الأحمال في حسابك. سجّل الدخول في التطبيق وستُفتح الحاسبة بأجهزتك.'
+                                : 'Your load calculation is saved to your account. Log in to the app and the calculator will open with your appliances.' }}
                         </div>
                         <div class="provider-success-actions">
                             <a class="provider-submit-button" href="{{ route('app.calculator') }}">
@@ -240,7 +240,7 @@
                             @include('visitors.partials.password-fields', ['minLength' => 5])
                         </div>
                         <p class="provider-login-link" role="note">
-                            {{ __('messages.After your account is approved, remember to log in using the SunXFinder app with the username and password you created here.') }}
+                            {{ __('messages.After you create your account, log in to the SunXFinder app with the username and password you created here.') }}
                         </p>
                         @if (!empty($appLinks))
                             {{-- <div class="provider-success-actions">
@@ -284,8 +284,8 @@
             if (!input || !note) return;
 
             var template = @json($isArabic
-                ? 'سيتم حفظ حساب الأحمال الذي أجريته (:count جهاز) في حسابك. بعد الموافقة على حسابك، سجّل الدخول في تطبيق SunXFinder وستجد أجهزتك بانتظارك.'
-                : 'Your load calculation (:count appliances) will be saved to your account. After your account is approved, log in to the SunXFinder app and your appliances will be waiting.');
+                ? 'سيتم حفظ حساب الأحمال الذي أجريته (:count جهاز) في حسابك. سجّل الدخول في تطبيق SunXFinder وستجد أجهزتك بانتظارك.'
+                : 'Your load calculation (:count appliances) will be saved to your account. Log in to the SunXFinder app and your appliances will be waiting.');
 
             // Kept after a failed submit (old input); otherwise taken from the calculator.
             if (!input.value && new URLSearchParams(location.search).get('from') === 'calculator') {

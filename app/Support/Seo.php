@@ -6,11 +6,15 @@ use Illuminate\Support\Str;
 
 /**
  * URLs and helpers for search engines. The site has one URL per language:
- * English is the clean URL (also x-default), Arabic is the same URL with ?lang=ar.
+ * Arabic is the clean URL (also x-default), English is the same URL with ?lang=en.
+ * Must match the default language in SetLocale.
  */
 class Seo
 {
     public const LOCALES = ['en', 'ar'];
+
+    /** The language of the clean URL. */
+    public const DEFAULT_LOCALE = 'ar';
 
     public static function indexable(): bool
     {
@@ -28,12 +32,12 @@ class Seo
     {
         $url = strtok($url, '?');
 
-        // The home page is "https://sunxfinder.com/", never "https://sunxfinder.com?lang=ar".
+        // The home page is "https://sunxfinder.com/", never "https://sunxfinder.com?lang=en".
         if (parse_url($url, PHP_URL_PATH) === null) {
             $url .= '/';
         }
 
-        return $locale === 'ar' ? $url . '?lang=ar' : $url;
+        return $locale === self::DEFAULT_LOCALE ? $url : $url . '?lang=' . $locale;
     }
 
     /** Canonical URL of the current page in the current language. */
@@ -50,7 +54,7 @@ class Seo
         return [
             'en' => self::localizedUrl($url, 'en'),
             'ar' => self::localizedUrl($url, 'ar'),
-            'x-default' => self::localizedUrl($url, 'en'),
+            'x-default' => self::localizedUrl($url, self::DEFAULT_LOCALE),
         ];
     }
 
@@ -96,7 +100,7 @@ class Seo
 
         return array_filter([
             '@type' => 'Organization',
-            '@id' => self::localizedUrl(url('/'), 'en') . '#organization',
+            '@id' => self::localizedUrl(url('/'), self::DEFAULT_LOCALE) . '#organization',
             'name' => config('seo.site_name'),
             'url' => url('/'),
             'logo' => [
@@ -124,11 +128,11 @@ class Seo
     {
         return [
             '@type' => 'WebSite',
-            '@id' => self::localizedUrl(url('/'), 'en') . '#website',
+            '@id' => self::localizedUrl(url('/'), self::DEFAULT_LOCALE) . '#website',
             'name' => config('seo.site_name'),
             'url' => url('/'),
             'inLanguage' => ['en', 'ar'],
-            'publisher' => ['@id' => self::localizedUrl(url('/'), 'en') . '#organization'],
+            'publisher' => ['@id' => self::localizedUrl(url('/'), self::DEFAULT_LOCALE) . '#organization'],
         ];
     }
 
