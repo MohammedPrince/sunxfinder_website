@@ -194,8 +194,9 @@ class MainRepository
             // From the home page calculator, already checked by CalculatorLoad (or null).
             $customer->pending_load = $data['pending_load'] ?? null;
 
-            $customer->status = 'pending';
-            $customer->is_active = false;
+            // Active straight away: the customer can log in to the app without admin approval.
+            $customer->status = 'active';
+            $customer->is_active = true;
             $customer->registration_source = 'website';
             $customer->preferred_language = app()->getLocale() === 'ar' ? 'ar' : 'en';
 
@@ -220,8 +221,8 @@ class MainRepository
                 return [
                     'success' => true,
                     'message' => app()->getLocale() === 'ar'
-                        ? 'تم تسجيل حسابك بنجاح. يرجى الانتظار حتى تتم الموافقة على حسابك.'
-                        : 'Your account has been registered successfully. Please wait for approval.',
+                        ? 'تم تسجيل حسابك بنجاح، وهو جاهز للاستخدام الآن.'
+                        : 'Your account has been registered successfully and is ready to use.',
                     'customer' => $customer,
                 ];
             }
