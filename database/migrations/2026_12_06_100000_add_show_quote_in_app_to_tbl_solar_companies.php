@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration {
+    /**
+     * Admin → Companies → Edit: show or hide the "Request a quote" button on the
+     * company's page in the app. On by default, so nothing changes for existing companies.
+     */
+    public function up(): void
+    {
+        Schema::table('tbl_solar_companies', function (Blueprint $table) {
+            if (!Schema::hasColumn('tbl_solar_companies', 'show_quote_in_app')) {
+                $table->boolean('show_quote_in_app')->default(true)->after('show_phone_in_app');
+            }
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('tbl_solar_companies', function (Blueprint $table) {
+            $table->dropColumn('show_quote_in_app');
+        });
+    }
+};

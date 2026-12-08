@@ -68,6 +68,8 @@ class Helper
             'number_of_projects' => $company->number_of_projects,
             'status' => $company->status,
             'on_app' => (bool) $company->on_app,
+            // Admin → Companies → Edit can hide the "Request a quote" button for this company.
+            'show_request_quote' => $company->showsQuoteInApp(),
         ];
 
         if (!$detailed) {

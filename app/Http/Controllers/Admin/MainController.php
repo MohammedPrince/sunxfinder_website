@@ -286,9 +286,10 @@ class MainController extends Controller
             'year_of_exp' => ['required', 'integer', 'min:1'],
             'number_of_projects' => ['required', 'integer', 'min:1'],
             'commission_rate' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
-            // Show or hide the email / phone in the app.
+            // Show or hide the email / phone / "Request a quote" button in the app.
             'show_email_in_app' => ['sometimes', 'boolean'],
             'show_phone_in_app' => ['sometimes', 'boolean'],
+            'show_quote_in_app' => ['sometimes', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -354,9 +355,10 @@ class MainController extends Controller
             'year_of_exp' => ['required', 'integer', 'min:1'],
             'number_of_projects' => ['required', 'integer', 'min:1'],
             'commission_rate' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
-            // Show or hide the email / phone in the app.
+            // Show or hide the email / phone / "Request a quote" button in the app.
             'show_email_in_app' => ['sometimes', 'boolean'],
             'show_phone_in_app' => ['sometimes', 'boolean'],
+            'show_quote_in_app' => ['sometimes', 'boolean'],
         ]);
 
         $result = $this->adminService->updateCompany($id, $validated);

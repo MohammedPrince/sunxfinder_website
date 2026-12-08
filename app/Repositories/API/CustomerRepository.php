@@ -49,7 +49,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use App\Support\OfferTerms;
 use App\Support\ProjectHandover;
 use Throwable;
 
@@ -1635,19 +1634,30 @@ class CustomerRepository
         try {
             // Validate the target company when this is not an open quote.
             if ($data['company_id'] !== null) {
-                $companyExists = SolarCompany::query()
+                $company = SolarCompany::query()
                     ->whereKey($data['company_id'])
                     ->where('status', 'approved')
                     ->where('is_verified', 1)
                     ->where('is_active', 1)
-                    ->exists();
+                    ->first();
 
-                if (!$companyExists) {
+                if (!$company) {
                     return [
                         'success' => false,
                         'code' => 422,
                         'message' => 'The selected company is unavailable.',
                         'quote' => null,
+                    ];
+                }
+
+                // Hidden by the admin: older app versions may still show the button.
+                if (!$company->showsQuoteInApp()) {
+                    return [
+                        'success' => false,
+                        'code' => 422,
+                        'message' => 'This company is not taking quote requests in the app right now.',
+                        'quote' => null,
+                        'data' => ['reason' => 'company_quotes_hidden'],
                     ];
                 }
             }

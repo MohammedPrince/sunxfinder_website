@@ -344,8 +344,8 @@
                         @enderror
                     </div>
 
-                    {{-- Contact details on the company's page in the customer app --}}
-                    @foreach (['show_email_in_app' => 'Email in the App', 'show_phone_in_app' => 'Phone in the App'] as $field => $label)
+                    {{-- Contact details and the "Request a quote" button on the company's page in the customer app --}}
+                    @foreach (['show_email_in_app' => 'Email in the App', 'show_phone_in_app' => 'Phone in the App', 'show_quote_in_app' => 'Request a Quote in the App'] as $field => $label)
                         <div class="form-group">
                             <label for="{{ $field }}">{{ $label }}</label>
                             @php
@@ -357,10 +357,17 @@
                                 <option value="0" @selected($selectedVisibility === '0')>Hide</option>
                             </select>
                             <small class="form-hint">
-                                {{ $field === 'show_email_in_app'
-                                    ? 'Hide removes the email button from this company\'s page in the app.'
-                                    : 'Hide removes the call and WhatsApp buttons from this company\'s page in the app.' }}
-                                The website and offer invoices are not affected.
+                                @if ($field === 'show_email_in_app')
+                                    Hide removes the email button from this company's page in the app.
+                                    The website and offer invoices are not affected.
+                                @elseif ($field === 'show_phone_in_app')
+                                    Hide removes the call and WhatsApp buttons from this company's page in the app.
+                                    The website and offer invoices are not affected.
+                                @else
+                                    Hide removes the "Request a quote" button from this company's page in the app,
+                                    so customers cannot send a request to this company directly. The company still
+                                    receives open requests sent to all companies, and its current requests are not affected.
+                                @endif
                             </small>
                             @error($field)
                                 <small class="field-error">{{ $message }}</small>

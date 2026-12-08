@@ -47,6 +47,7 @@ class SolarCompany extends Authenticatable
         'commission_rate',
         'show_email_in_app',
         'show_phone_in_app',
+        'show_quote_in_app',
     ];
 
     protected $hidden = [
@@ -68,6 +69,7 @@ class SolarCompany extends Authenticatable
             'commission_rate' => 'decimal:2',
             'show_email_in_app' => 'boolean',
             'show_phone_in_app' => 'boolean',
+            'show_quote_in_app' => 'boolean',
             'journey_seen_at' => 'datetime',
         ];
     }
@@ -81,6 +83,15 @@ class SolarCompany extends Authenticatable
     public function showsPhoneInApp(): bool
     {
         return $this->show_phone_in_app ?? true;
+    }
+
+    /**
+     * Admin can hide the "Request a quote" button on this company's page in the app (shown by default).
+     * Open requests (sent to all companies) still reach the company.
+     */
+    public function showsQuoteInApp(): bool
+    {
+        return $this->show_quote_in_app ?? true;
     }
 
     /** SunXFinder's commission on a price at this company's current rate. */
