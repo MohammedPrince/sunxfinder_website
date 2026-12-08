@@ -573,6 +573,10 @@ class CustomerRepository
                     'city' => $data['city'] ?? null,
                     'address' => $data['address'] ?? null,
                     'password' => Hash::make($data['password']),
+                    // Active straight away (no admin approval), like the website sign-up.
+                    // The app signs the customer in right after this call.
+                    'status' => 'active',
+                    'is_active' => true,
                 ]);
             });
         } catch (UniqueConstraintViolationException $e) {
@@ -632,7 +636,19 @@ class CustomerRepository
             }
         }
 
+        // Signed in at once: the same token login() gives, so the app opens Home
+        // without asking for the password again.
+        $expiresAt = Carbon::now()->addYear();
+        $token = $customer->createToken('sunxfinder-customer-mobile-app', ['*'], $expiresAt);
+        $customer->forceFill(['last_login_at' => now()])->saveQuietly();
+        ActivityLogger::log('login', 'Signed in to the mobile app after sign-up', $customer, [], ActivityLogger::actorFor($customer), 'auth');
+
         $customerAccount = [
+            'id' => $customer->id,
+            'access_token' => $token->plainTextToken,
+            'token_type' => 'Bearer',
+            'expires_at' => $expiresAt->toISOString(),
+            'terms_accepted_version' => $customer->terms_accepted_version,
             'username' => $customer->username,
             'full_name' => $customer->full_name,
             'first_name' => $customer->first_name,
