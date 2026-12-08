@@ -250,6 +250,32 @@ class CompanyOfferInvoiceTest extends TestCase
             ->assertSee('2,470.55 USD');
     }
 
+    public function test_a_company_never_sees_another_companys_price(): void
+    {
+        // Nile Power offers first on the same request, at a price nobody else may see.
+        $this->actingAs($this->makeCompany('Nile Power', 'nile'), 'company');
+        $this->submitOffer(['include_invoice' => '0', 'price' => '29200000', 'currency' => 'SDG'])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->company, 'company');
+
+        $this->get(route('company.quote-requests.show', ['id' => $this->quote->id, 'lang' => 'en']))
+            ->assertOk()
+            ->assertSee('Competition on this request')
+            ->assertSee('1 other company has sent an offer.')
+            ->assertDontSee('29,200,000')
+            ->assertDontSee('29200000')
+            ->assertDontSee('Nile Power');
+
+        // Reports do not leak it either, not even as an average.
+        $this->submitOffer(['include_invoice' => '0', 'price' => '31000000', 'currency' => 'SDG']);
+
+        $this->get(route('company.reports.index', ['lang' => 'en']))
+            ->assertOk()
+            ->assertSee('Other offers per request')
+            ->assertDontSee('29,200,000')
+            ->assertDontSee('29.2M');
+    }
+
     public function test_my_quotes_returns_invoice_details_with_the_offer(): void
     {
         $this->submitOffer();

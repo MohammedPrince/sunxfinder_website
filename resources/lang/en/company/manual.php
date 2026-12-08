@@ -90,7 +90,7 @@ return [
             'steps' => [
                 'Open <strong>Quotes & Projects → Quote requests</strong>. A request is either "Sent to you directly" or "Open to all companies". The <strong>Next step</strong> column tells you what to do.',
                 'Open a request and check the customer\'s <strong>energy needs</strong>: daily energy, peak load, and the suggested panels, inverter and batteries.',
-                'Look at <strong>Competitor pricing</strong>: other companies\' prices are shown without their names.',
+                'Look at <strong>Competition on this request</strong>: it shows how many other companies sent an offer, and what customers look at when they choose.',
                 'Press <strong>Make an Offer</strong>. Choose the currency (SDG or USD).',
                 'Build the <strong>invoice</strong>: check the invoice number and date, add each item with quantity and unit price (or use Quick add), then any discount, tax and shipping. The total is calculated for you and must be at least 1,000.',
                 'Write your <strong>message to the customer in English and Arabic</strong>: what is included, warranty, delivery time.',
@@ -98,6 +98,7 @@ return [
                 'If the customer chooses you, <strong>View Project</strong> appears at the top of the request and a project is created.',
             ],
             'tips' => [
+                '<strong>Your price is private.</strong> Other companies never see your price, not on the request and not in their reports, and you never see theirs. Only the customer sees the offers.',
                 'Customers usually decide quickly. Answer new requests the same day: faster offers win more often.',
                 'If you prefer, turn the invoice off and type one total price yourself.',
                 'Each invoice number can be used only once by your company.',
@@ -232,11 +233,12 @@ return [
             'steps' => [
                 'The <strong>Dashboard</strong> shows requests waiting for your offer, your win rate, active projects, ratings, ads and special offers.',
                 'Open <strong>Overview → Reports</strong> and choose a period (last 7 days, this month, a custom range…). Each number is compared with the previous period.',
-                'Read the sections: requests and response time, offers and pricing compared with other companies, projects, customers, products, push notifications, special offers and advertising.',
+                'Read the sections: requests and response time, your offers and prices, projects, customers, products, push notifications, special offers and advertising.',
                 'Use <strong>Print / PDF</strong> to save the report, or export a section as a spreadsheet file.',
             ],
             'tips' => [
-                '"Lost offers: your price vs chosen price" helps you see whether your prices are too high.',
+                '"Lost to a lower price" shows how many of your lost offers went to a cheaper offer, without showing that price. If it is high, check your prices. If it is low, customers chose on other things: improve your message, warranty, profile and response time. It appears once you have 3 lost offers in the period.',
+                '"Other offers per request" shows how much competition you face on the requests you answer.',
                 'The "Waiting for your offer" list shows open requests you have not answered yet, oldest first.',
             ],
         ],

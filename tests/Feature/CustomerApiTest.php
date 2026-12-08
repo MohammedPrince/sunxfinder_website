@@ -948,6 +948,69 @@ class CustomerApiTest extends TestCase
             ->assertJsonPath('data.company.social_links.facebook', 'https://facebook.com/redsea');
     }
 
+    public function test_admin_hides_the_request_quote_button_for_a_company(): void
+    {
+        Sanctum::actingAs($this->customer);
+        $this->getJson(self::API . '/companies/' . $this->company->id)
+            ->assertOk()
+            ->assertJsonPath('data.company.show_request_quote', true);
+
+        $admin = \App\Models\Admin::query()->forceCreate([
+            'username' => 'admin',
+            'password' => Hash::make('secret123'),
+            'is_active' => true,
+        ]);
+
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class)
+            ->actingAs($admin, 'admin')
+            ->put(route('admin.companies.update', $this->company->id), [
+                'name' => 'Red Sea Solar',
+                'username' => 'redsea',
+                'email' => 'redsea@example.test',
+                'phone' => '+249900000002',
+                'city' => 'Khartoum',
+                'license_number' => 'LIC-redsea',
+                'services' => 'Installation',
+                'ar_services' => 'تركيب',
+                'status' => 'approved',
+                'is_verified' => '1',
+                'is_active' => '1',
+                'year_of_exp' => '3',
+                'number_of_projects' => '5',
+                'commission_rate' => '0',
+                'show_quote_in_app' => '0',
+            ])->assertSessionHasNoErrors()->assertRedirect(route('admin.companies.index'));
+
+        $this->assertFalse($this->company->fresh()->show_quote_in_app);
+        // Not sent: the other toggles keep their values.
+        $this->assertTrue($this->company->fresh()->showsPhoneInApp());
+
+        $this->get(route('admin.companies.edit', $this->company->id))
+            ->assertOk()
+            ->assertSee('name="show_quote_in_app"', false);
+
+        Sanctum::actingAs($this->customer);
+        $this->getJson(self::API . '/companies/' . $this->company->id)
+            ->assertOk()
+            ->assertJsonPath('data.company.show_request_quote', false);
+
+        $quote = [
+            'quote_name' => 'Home system',
+            'estimated_load' => 'Estimated load: 20 kWh/day',
+            'peak_load' => '4.2 kW',
+            'daily_load' => '20 kWh',
+            'message' => null,
+        ];
+
+        // A direct request to this company is refused (older apps may still show the button)...
+        $this->postJson(self::API . '/quote', ['company_id' => $this->company->id] + $quote)
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'company_quotes_hidden');
+
+        // ...but an open request to all companies still goes through.
+        $this->postJson(self::API . '/quote', ['company_id' => null] + $quote)->assertCreated();
+    }
+
     // ---- Pending load from the website ----
 
     public function test_pending_load_is_read_and_cleared(): void

@@ -41,6 +41,9 @@ use App\Support\OfferTerms;
 
 class CompanyRepository
 {
+    /** Lost offers needed before reports say how many were lost to a lower price. */
+    private const MIN_LOST_FOR_PRICE_SIGNAL = 3;
+
     protected OtpRepository $otpRepository;
     protected Helper $helper;
 
@@ -794,31 +797,39 @@ class CompanyRepository
 
         $byStatus = $inPeriod()->selectRaw('status as k, COUNT(*) as n')->groupBy('k')->orderByDesc('n')->pluck('n', 'k')->all();
 
-        // Market comparison (SDG): other companies' offers on the same requests you offered on.
+        // Competition without prices: a company never sees another company's price,
+        // not even as an average. Only counts and the direction of a lost decision.
         $yourQuoteIds = $inPeriod()->pluck('quote_id');
 
-        $yourAvg = $inPeriod()->where('currency', 'SDG')->avg('price');
-        $marketAvg = DB::table('tbl_company_quotations')
+        $otherOffers = $yourQuoteIds->isEmpty() ? 0 : DB::table('tbl_company_quotations')
             ->whereNull('deleted_at')
             ->whereIn('quote_id', $yourQuoteIds)
             ->where('company_id', '!=', $companyId)
-            ->where('currency', 'SDG')
-            ->avg('price');
+            ->count();
 
-        // Requests you lost: your price vs the price the customer chose.
-        $lostQuoteIds = $inPeriod()->where('status', 'not_selected')->pluck('quote_id');
-        $lostYourAvg = $inPeriod()->where('status', 'not_selected')->where('currency', 'SDG')->avg('price');
-        $lostWinningAvg = DB::table('tbl_company_quotations')
-            ->whereNull('deleted_at')
-            ->whereIn('quote_id', $lostQuoteIds)
-            ->where('company_id', '!=', $companyId)
-            ->where('status', 'selected')
-            ->where('currency', 'SDG')
-            ->avg('price');
+        // Lost requests where the customer chose a lower price (same currency).
+        // Shown only from MIN_LOST_FOR_PRICE_SIGNAL lost offers, so one decision cannot be read alone.
+        $lost = $inPeriod()->where('status', 'not_selected')->get(['quote_id', 'price', 'currency']);
+        $lostOnPrice = 0;
+        if ($lost->isNotEmpty()) {
+            $chosen = DB::table('tbl_company_quotations')
+                ->whereNull('deleted_at')
+                ->whereIn('quote_id', $lost->pluck('quote_id'))
+                ->where('company_id', '!=', $companyId)
+                ->where('status', 'selected')
+                ->get(['quote_id', 'price', 'currency'])
+                ->keyBy('quote_id');
 
-        $percentDiff = fn($yours, $theirs) => ($yours !== null && $theirs !== null && (float) $theirs > 0)
-            ? (int) round(((float) $yours - (float) $theirs) / (float) $theirs * 100)
-            : null;
+            $lostOnPrice = $lost->filter(function ($offer) use ($chosen) {
+                $winner = $chosen->get($offer->quote_id);
+
+                return $winner
+                    && $winner->currency === $offer->currency
+                    && (float) $winner->price < (float) $offer->price;
+            })->count();
+        }
+        $lostCount = $lost->count();
+        $priceSignal = $lostCount >= self::MIN_LOST_FOR_PRICE_SIGNAL;
 
         return [
             'total' => array_sum($byStatus),
@@ -840,13 +851,11 @@ class CompanyRepository
                     'selected_value' => (float) $r->selected_value,
                 ])->all(),
             'market' => [
-                'your_avg' => $yourAvg !== null ? (float) $yourAvg : null,
-                'market_avg' => $marketAvg !== null ? (float) $marketAvg : null,
-                'diff' => $percentDiff($yourAvg, $marketAvg),
-                'lost_count' => $lostQuoteIds->count(),
-                'lost_your_avg' => $lostYourAvg !== null ? (float) $lostYourAvg : null,
-                'lost_winning_avg' => $lostWinningAvg !== null ? (float) $lostWinningAvg : null,
-                'lost_diff' => $percentDiff($lostYourAvg, $lostWinningAvg),
+                'avg_competitors' => $yourQuoteIds->isNotEmpty() ? round($otherOffers / $yourQuoteIds->count(), 1) : null,
+                'lost_count' => $lostCount,
+                'lost_on_price' => $priceSignal ? $lostOnPrice : null,
+                'lost_on_price_pct' => $priceSignal ? (int) round($lostOnPrice / $lostCount * 100) : null,
+                'min_lost' => self::MIN_LOST_FOR_PRICE_SIGNAL,
             ],
         ];
     }
@@ -1501,7 +1510,11 @@ class CompanyRepository
             ->first();
     }
 
-    public function getCompetitorOfferPrices(int $quoteId)
+    /**
+     * How many other companies' offers are still in the running on this request.
+     * Only the count leaves the database: a company never sees another company's price.
+     */
+    public function getCompetingOfferCount(int $quoteId): int
     {
         $company = Auth::guard('company')->user();
 
@@ -1515,9 +1528,7 @@ class CompanyRepository
             ->where('quote_id', $quoteId)
             ->where('company_id', '!=', $company->getAuthIdentifier())
             ->where('status', 'submitted')
-            ->orderBy('currency')
-            ->orderBy('price')
-            ->get(['price', 'currency']);
+            ->count();
     }
 
     //Quote Requests End
